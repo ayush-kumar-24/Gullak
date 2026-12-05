@@ -1,0 +1,12 @@
+{
+  "appId": "in.gullak.app",
+  "appName": "Gullak",
+  "webDir": "www",
+  "android": { "backgroundColor": "#FBF6F1" },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_gullak",
+      "iconColor": "#C2552E"
+    }
+  }
+}

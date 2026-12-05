@@ -1,0 +1,21 @@
+{
+  "name": "gullak",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gullak - personal monthly money planner & tracker",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.0"
+  }
+}
