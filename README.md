@@ -1,22 +1,22 @@
 # 🐷 Gullak
 
-अपना पर्सनल मंथली मनी प्लानर। हर महीने का बजट बनाओ, रोज़ के खर्च और कमाई डालो, और समय पर रिमाइंडर पाओ।
+A personal monthly money planner for Android. Plan your month, log expenses and income, and get reminders. It works fully offline.
 
-- **100% ऑफ़लाइन:** सारा डेटा सिर्फ़ फ़ोन में रहता है। न कोई सर्वर है, न लैपटॉप चालू रखने की ज़रूरत।
-- **प्लान:** अनुमानित कमाई और हर कैटेगरी का बजट। पिछले महीने का प्लान एक टैप में कॉपी हो जाता है।
-- **एंट्री:** खर्च और कमाई, कैटेगरी, नोट और तारीख के साथ।
-- **डैशबोर्ड:** बचा हुआ पैसा, प्लान बनाम खर्च, और रोज़ कितना खर्च कर सकते हो।
-- **नोटिफ़िकेशन:** रोज़ का रिमाइंडर, महीने के आखिर में प्लान बनाने की याद, और बजट 80% या 100% होने पर अलर्ट।
-- **बैकअप:** JSON बैकअप और रीस्टोर, साथ में CSV एक्सपोर्ट (Excel में खुलता है)।
+- **Offline first:** all data stays on the phone. No server, no laptop needed.
+- **Plan:** expected income plus a budget for each category. Copy last month's plan in one tap.
+- **Log:** expenses and income with category, note and date. Tap a category tile to add quickly.
+- **Dashboard:** balance, budget vs spent, a daily safe-spend amount and status for each category.
+- **Gullak AI (optional):** chat about your money or get a full budget plan and apply it in one tap. It runs on Google Gemini's free tier, using your own API key from aistudio.google.com/apikey. A summary of your budget is sent to Gemini only when you ask something.
+- **Notifications:** a daily reminder, a month-end planning nudge, and alerts at 80% and 100% of a budget.
+- **Backup:** JSON backup and restore, plus CSV export that opens in Excel.
 
-## APK कैसे मिलेगा
+## Getting the APK
 
-`main` पर हर push के बाद GitHub Actions अपने-आप signed APK बनाता है और उसे **Releases** में डाल देता है।
-फ़ोन से इस रिपो का *Releases* पेज खोलो, सबसे नया `Gullak.apk` डाउनलोड करके इंस्टॉल कर लो।
+Every push to `main` triggers GitHub Actions. It builds a signed APK and publishes it under **Releases**.
+To install, open the repo's Releases page on your phone and download the latest `Gullak.apk`.
 
-## लोकल डेवलपमेंट
+The workflow needs two repo secrets: `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD`. Every update must be signed with the same key, or Android will refuse to install it over the old version.
 
-ब्राउज़र में देखने के लिए `www/index.html` को किसी भी static server से खोलो।
-कोड बदलने के बाद push कर दो, नया APK अपने-आप बन जाएगा।
+## Local development
 
-Signing key GitHub secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`) में है। हर अपडेट उसी key से sign होना चाहिए, वरना फ़ोन पर अपडेट इंस्टॉल नहीं होगा।
+To preview, serve `www/` with any static server. Push to `main` to get a new APK.

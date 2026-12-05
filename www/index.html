@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
@@ -14,10 +14,12 @@
       <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
       <symbol id="i-target" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></g></symbol>
       <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></g></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7zM19 15.5c.3 1.6 1 2.3 2.5 2.5-1.5.3-2.2 1-2.5 2.5-.3-1.5-1-2.2-2.5-2.5 1.5-.2 2.2-.9 2.5-2.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
       <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
       <symbol id="i-in" viewBox="0 0 24 24"><path d="M17 7 7 17M7 9v8h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-dots" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></g></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-2.5-6.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
       <symbol id="i-pig" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M4,13a8,6 0,1 0,16 0a8,6 0,1 0,-16 0z M10,9.4h4v1.1h-4z"/><path fill="currentColor" d="M19.2,11h2.3a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-.5.5h-2.3z M7.5,8.6l1.2,-3.6l3,2.6z M7,17.5h2.6v3.5h-2.6z M14.4,17.5h2.6v3.5h-2.6z M13.4,3.6a1.9,1.9 0,1 0,3.8 0a1.9,1.9 0,1 0,-3.8 0z"/></symbol>
     </defs>
   </svg>
@@ -25,7 +27,7 @@
   <header class="topbar">
     <div class="hello">
       <div class="logo-tile"><svg><use href="#i-pig"/></svg></div>
-      <div class="hello-text"><small id="greet">नमस्ते!</small><b>Gullak</b></div>
+      <div class="hello-text"><small id="greet">Hello!</small><b>Gullak</b></div>
     </div>
     <div class="top-actions">
       <div class="month-pill">
@@ -41,96 +43,144 @@
     <!-- HOME -->
     <section id="view-home" class="view active">
       <div class="balance">
-        <div class="lbl">इस महीने बचा</div>
+        <div class="lbl">Left this month</div>
         <div class="big" id="heroBalance">₹0</div>
         <div class="mini">
-          <span class="mini-pill"><i class="dot in"></i>कमाई <b id="heroIncome">₹0</b></span>
-          <span class="mini-pill"><i class="dot out"></i>खर्च <b id="heroSpent">₹0</b></span>
+          <span class="mini-pill"><i class="dot in"></i>Income <b id="heroIncome">₹0</b></span>
+          <span class="mini-pill"><i class="dot out"></i>Spent <b id="heroSpent">₹0</b></span>
         </div>
       </div>
 
       <div class="actions">
-        <button class="btn-glass" id="addIncome"><svg><use href="#i-in"/></svg>कमाई</button>
-        <button class="btn-mint" id="addExpense"><svg><use href="#i-out"/></svg>खर्च</button>
+        <button class="btn-glass" id="addIncome"><svg><use href="#i-in"/></svg>Income</button>
+        <button class="btn-mint" id="addExpense"><svg><use href="#i-out"/></svg>Expense</button>
         <button class="icon-btn lg" data-goto="history" aria-label="History"><svg><use href="#i-dots"/></svg></button>
       </div>
 
       <div class="panel">
-        <h3>कैटेगरी</h3>
+        <h3>Categories</h3>
         <div class="tiles" id="catTiles"></div>
 
-        <h3>महीने का प्लान</h3>
+        <h3>Monthly plan</h3>
         <div class="deal" id="planCard"></div>
 
-        <h3>बजट का हाल</h3>
+        <button class="ai-banner" data-goto="ai">
+          <span class="ai-orb"><svg><use href="#i-spark"/></svg></span>
+          <span><b>Ask Gullak AI</b><small>Get a budget plan or savings tips from your own data</small></span>
+          <svg class="chev"><use href="#i-out"/></svg>
+        </button>
+
+        <h3>Budget status</h3>
         <div class="glass" id="catBreakdown"></div>
 
-        <h3 class="row-between">हाल की एंट्रीज़ <button class="link" data-goto="history">सब देखें</button></h3>
+        <h3 class="row-between">Recent entries <button class="link" data-goto="history">See all</button></h3>
         <div class="glass list" id="recentList"></div>
       </div>
     </section>
 
     <!-- HISTORY -->
     <section id="view-history" class="view">
-      <h2 class="page-title">हिसाब</h2>
+      <h2 class="page-title">History</h2>
       <div class="seg" id="historyFilter">
-        <button data-f="all" class="on">सब</button>
-        <button data-f="expense">खर्च</button>
-        <button data-f="income">कमाई</button>
+        <button data-f="all" class="on">All</button>
+        <button data-f="expense">Expenses</button>
+        <button data-f="income">Income</button>
       </div>
       <div id="historyList"></div>
     </section>
 
+    <!-- AI -->
+    <section id="view-ai" class="view">
+      <h2 class="page-title">Gullak AI <small class="sub">your money-planning buddy</small></h2>
+
+      <div class="glass" id="aiSetup">
+        <div class="card-title">Connect a free AI key</div>
+        <ol class="steps">
+          <li>Open <b>aistudio.google.com/apikey</b> and sign in with Google.</li>
+          <li>Tap <b>Create API key</b> and copy it. It's free, no card needed.</li>
+          <li>Paste it below.</li>
+        </ol>
+        <input class="field" id="aiKeyInput" placeholder="Paste Gemini API key" autocomplete="off" />
+        <button class="btn full" id="aiKeySave">Connect</button>
+        <p class="hint">The key stays on this phone. When you ask something, a summary of your budget (totals, categories, recent entries) is sent to Google Gemini. On the free tier, Google may use it to improve its models.</p>
+      </div>
+
+      <div id="aiReady" hidden>
+        <div class="quick" id="aiQuick">
+          <button data-q="plan">✨ Plan <span id="planTargetLabel">next month</span></button>
+          <button data-q="How am I doing this month? Be honest.">📊 How am I doing?</button>
+          <button data-q="Where can I cut spending this month? Give 3 specific ideas.">✂️ Where can I cut?</button>
+          <button data-q="How much can I safely save this month?">🐷 How much can I save?</button>
+        </div>
+        <div id="aiPlanBox"></div>
+        <div class="chat" id="aiChat"></div>
+      </div>
+    </section>
+
     <!-- PLAN -->
     <section id="view-plan" class="view">
-      <h2 class="page-title">प्लान</h2>
+      <h2 class="page-title">Plan</h2>
       <div class="glass">
-        <div class="card-title">इस महीने की अनुमानित कमाई</div>
+        <div class="card-title">Expected income this month</div>
         <div class="money-input"><span>₹</span><input type="number" inputmode="decimal" id="planIncome" placeholder="0" /></div>
       </div>
       <div class="glass">
-        <div class="card-title row-between">कैटेगरी बजट <button class="link" id="copyLastPlan">पिछले महीने से कॉपी</button></div>
+        <div class="card-title row-between">Category budgets <button class="link" id="copyLastPlan">Copy last month</button></div>
         <div id="budgetList"></div>
         <div class="plan-total" id="planTotal"></div>
       </div>
+      <button class="btn ghost full ai-plan-btn" data-goto="ai"><svg><use href="#i-spark"/></svg> Let AI suggest a plan</button>
       <div class="glass">
-        <div class="card-title row-between">कैटेगरी <button class="link" id="addCategory">+ नई</button></div>
+        <div class="card-title row-between">Categories <button class="link" id="addCategory">+ New</button></div>
         <div id="categoryList"></div>
       </div>
     </section>
 
     <!-- SETTINGS -->
     <section id="view-settings" class="view">
-      <h2 class="page-title">सेटिंग</h2>
+      <h2 class="page-title">Settings</h2>
       <div class="glass">
-        <div class="card-title">नोटिफ़िकेशन</div>
-        <label class="setting"><span>रोज़ याद दिलाओ: खर्च डालो</span><input type="checkbox" id="setDaily" /></label>
-        <label class="setting"><span>समय</span><input type="time" id="setTime" /></label>
-        <label class="setting"><span>महीने के आखिर में प्लान बनाने की याद</span><input type="checkbox" id="setMonthEnd" /></label>
-        <label class="setting"><span>बजट 80% / 100% होने पर अलर्ट</span><input type="checkbox" id="setBudget" /></label>
-        <button class="btn ghost full" id="testNotif">टेस्ट नोटिफ़िकेशन भेजो</button>
+        <div class="card-title">Notifications</div>
+        <label class="setting"><span>Daily reminder to log expenses</span><input type="checkbox" id="setDaily" /></label>
+        <label class="setting"><span>Reminder time</span><input type="time" id="setTime" /></label>
+        <label class="setting"><span>Month-end planning reminder</span><input type="checkbox" id="setMonthEnd" /></label>
+        <label class="setting"><span>Alert at 80% / 100% of a budget</span><input type="checkbox" id="setBudget" /></label>
+        <button class="btn ghost full" id="testNotif">Send a test notification</button>
         <div class="hint" id="notifStatus"></div>
       </div>
       <div class="glass">
-        <div class="card-title">बैकअप</div>
-        <p class="hint">डेटा सिर्फ़ आपके फ़ोन में रहता है। कभी-कभी बैकअप लेकर Drive/WhatsApp पर रख लें।</p>
-        <button class="btn full" id="exportJson">बैकअप एक्सपोर्ट (JSON)</button>
-        <button class="btn ghost full" id="exportCsv">एंट्रीज़ एक्सपोर्ट (CSV / Excel)</button>
-        <button class="btn ghost full" id="importJson">बैकअप से रीस्टोर</button>
+        <div class="card-title">Gullak AI</div>
+        <div class="hint" id="aiStatus"></div>
+        <label class="setting"><span>Model</span><input class="field slim" id="aiModel" placeholder="gemini-flash-latest" /></label>
+        <button class="btn ghost full" id="aiClearChat">Clear AI chat</button>
+        <button class="btn danger ghost full" id="aiRemoveKey">Remove API key</button>
+      </div>
+      <div class="glass">
+        <div class="card-title">Backup</div>
+        <p class="hint">Your data lives only on this phone. Export a backup now and then and keep it in Drive or WhatsApp.</p>
+        <button class="btn full" id="exportJson">Export backup (JSON)</button>
+        <button class="btn ghost full" id="exportCsv">Export entries (CSV / Excel)</button>
+        <button class="btn ghost full" id="importJson">Restore from backup</button>
         <input type="file" id="importFile" accept="application/json,.json" hidden />
       </div>
       <div class="glass">
-        <button class="btn danger full" id="resetAll">सारा डेटा मिटाओ</button>
-        <p class="hint center">Gullak v1.1 · डेटा ऑफ़लाइन, आपके फ़ोन में</p>
+        <button class="btn danger full" id="resetAll">Erase all data</button>
+        <p class="hint center">Gullak v1.2 · offline, on your phone</p>
       </div>
     </section>
   </main>
+
+  <form class="ai-input" id="aiForm" hidden>
+    <input id="aiText" placeholder="Ask anything about your money…" autocomplete="off" />
+    <button type="submit" aria-label="Send"><svg><use href="#i-send"/></svg></button>
+  </form>
 
   <button class="fab" id="fab" aria-label="Add entry">+</button>
 
   <nav class="tabbar">
     <button data-view="home" class="on" aria-label="Home"><svg><use href="#i-home"/></svg></button>
     <button data-view="history" aria-label="History"><svg><use href="#i-list"/></svg></button>
+    <button data-view="ai" aria-label="Gullak AI"><svg><use href="#i-spark"/></svg></button>
     <button data-view="plan" aria-label="Plan"><svg><use href="#i-target"/></svg></button>
     <button data-view="settings" aria-label="Settings"><svg><use href="#i-user"/></svg></button>
   </nav>
@@ -140,34 +190,34 @@
   <div class="sheet" id="entrySheet" role="dialog" aria-modal="true">
     <div class="grab"></div>
     <div class="seg" id="typeSeg">
-      <button data-t="expense" class="on">खर्च</button>
-      <button data-t="income">कमाई</button>
+      <button data-t="expense" class="on">Expense</button>
+      <button data-t="income">Income</button>
     </div>
     <div class="money-input huge"><span>₹</span><input type="number" inputmode="decimal" id="entryAmount" placeholder="0" /></div>
     <div class="chips" id="catChips"></div>
-    <input class="field" id="entryNote" placeholder="नोट (जैसे: दूध, पेट्रोल…)" maxlength="80" />
+    <input class="field" id="entryNote" placeholder="Note (e.g. milk, petrol…)" maxlength="80" />
     <input class="field" type="date" id="entryDate" />
     <div class="sheet-actions">
-      <button class="btn danger ghost" id="deleteEntry" hidden>डिलीट</button>
-      <button class="btn full" id="saveEntry">सेव करो</button>
+      <button class="btn danger ghost" id="deleteEntry" hidden>Delete</button>
+      <button class="btn full" id="saveEntry">Save</button>
     </div>
   </div>
 
   <!-- CATEGORY SHEET -->
   <div class="sheet" id="catSheet" role="dialog" aria-modal="true">
     <div class="grab"></div>
-    <div class="card-title">कैटेगरी</div>
+    <div class="card-title">Category</div>
     <div class="seg" id="catTypeSeg">
-      <button data-t="expense" class="on">खर्च</button>
-      <button data-t="income">कमाई</button>
+      <button data-t="expense" class="on">Expense</button>
+      <button data-t="income">Income</button>
     </div>
     <div class="row">
       <input class="field emoji" id="catEmoji" maxlength="4" placeholder="🙂" />
-      <input class="field" id="catName" maxlength="24" placeholder="नाम" />
+      <input class="field" id="catName" maxlength="24" placeholder="Name" />
     </div>
     <div class="sheet-actions">
-      <button class="btn danger ghost" id="deleteCat" hidden>डिलीट</button>
-      <button class="btn full" id="saveCat">सेव करो</button>
+      <button class="btn danger ghost" id="deleteCat" hidden>Delete</button>
+      <button class="btn full" id="saveCat">Save</button>
     </div>
   </div>
 
