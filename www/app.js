@@ -7,6 +7,7 @@
   const isNative = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
   const P = (Cap && Cap.Plugins) || {};
   const Notif = isNative ? P.LocalNotifications : null;
+  const GN = isNative ? P.GullakNative : null; // our own native plugin (payment app helper)
 
   const STORE_KEY = 'gullak.v1';
   const AI_KEY = 'gullak.aikey';
@@ -54,7 +55,7 @@
 
   let S = fresh();
   let aiKey = '';
-  const save = () => kv.set(STORE_KEY, JSON.stringify(S));
+  const save = () => { pushSummary(); return kv.set(STORE_KEY, JSON.stringify(S)); };
 
   // ---------- Helpers ----------
   const $ = (s) => document.querySelector(s);
@@ -262,11 +263,22 @@
 
   // Entry sheet
   let draft = null;
-  function openEntry(entry, type = 'expense', catId = null) {
+  function openEntry(entry, type = 'expense', catId = null, prefill = null) {
     draft = entry ? { ...entry } : {
       id: null, type, amount: '', catId, note: '',
       date: curMonth === thisMonth() ? ymd(new Date()) : `${curMonth}-01`,
     };
+    if (prefill) {
+      draft.amount = prefill.amount || '';
+      draft.note = prefill.note || '';
+      draft.capId = prefill.capId || null;
+      draft.date = ymd(new Date());
+      // Guess the category from the last entry with the same note (e.g. same shop)
+      if (!draft.catId && draft.note) {
+        const prev = [...S.entries].reverse().find((e) => e.type === type && e.note && e.note.toLowerCase() === draft.note.toLowerCase());
+        if (prev) draft.catId = prev.catId;
+      }
+    }
     $('#entryAmount').value = draft.amount || '';
     $('#entryNote').value = draft.note || '';
     $('#entryDate').value = draft.date;
@@ -306,6 +318,7 @@
     const i = S.entries.findIndex((x) => x.id === rec.id);
     if (i >= 0) S.entries[i] = rec; else S.entries.push(rec);
     await save();
+    if (draft.capId) await dropCaptured(draft.capId);
     closeSheet();
     curMonth = ymOf(date);
     render();
@@ -589,6 +602,108 @@ Keep a meaningful amount in "save" if that id exists (aim for 20% of income if r
     renderAI(); go('ai');
   });
 
+  // ---------- Payment app helper (native: accessibility + notification listener) ----------
+  let captured = [];
+
+  // Text shown in the "budget check" notification when a payment app opens
+  function pushSummary() {
+    if (!GN) return;
+    const ym = thisMonth();
+    const st = monthStats(ym);
+    const total = sumBudgets(plan(ym));
+    const daysLeft = daysInMonth(ym) - new Date().getDate() + 1;
+    let text;
+    if (total) {
+      const left = total - st.spent;
+      text = left > 0
+        ? `${money(left)} left of ${money(total)} this month · about ${money(left / daysLeft)}/day for ${daysLeft} days.`
+        : `You're ${money(-left)} over this month's budget. Spend only what's needed.`;
+      const tight = Object.entries(plan(ym).budgets)
+        .map(([id, b]) => ({ c: cat(id), left: b - (st.byCat[id] || 0), b }))
+        .filter((x) => x.b && x.left / x.b < 0.2).sort((a, b) => a.left - b.left)[0];
+      if (tight) text += ` ${tight.c.name}: ${tight.left > 0 ? money(tight.left) + ' left' : 'over budget'}.`;
+    } else {
+      text = `Spent ${money(st.spent)} this month. No budget set yet: open Gullak to plan.`;
+    }
+    GN.setSummary({ text }).catch(() => {});
+  }
+
+  async function refreshCaptured() {
+    if (!GN) return;
+    try { captured = ((await GN.getCaptured()).items || []).slice().reverse(); } catch (_) { captured = []; }
+    renderDetected();
+  }
+  async function dropCaptured(id) {
+    if (!GN) return;
+    try { await GN.removeCaptured({ id }); } catch (_) { /* ignore */ }
+    await refreshCaptured();
+  }
+  function renderDetected() {
+    const box = $('#detected');
+    if (!captured.length) { box.innerHTML = ''; return; }
+    box.innerHTML = `<div class="detected"><h3>Detected payments <small class="muted">(${captured.length})</small></h3><div class="glass">${captured.slice(0, 6).map((c) => {
+      const when = new Date(c.ts);
+      return `<div class="det-item"><div class="mid"><div class="t ${c.type === 'income' ? 'in' : ''}">${c.type === 'income' ? '+' : '−'}${money(c.amount)}${c.note ? ' · ' + esc(c.note) : ''}</div>
+        <div class="s">${esc(c.source)} · ${when.getDate()} ${MONTHS[when.getMonth()]}, ${pad(when.getHours())}:${pad(when.getMinutes())}</div></div>
+        <button class="log" data-cap="${esc(c.id)}">Log</button><button class="x" data-capx="${esc(c.id)}" aria-label="Ignore">✕</button></div>`;
+    }).join('')}</div></div>`;
+  }
+  $('#detected').addEventListener('click', (e) => {
+    const lg = e.target.closest('[data-cap]');
+    const x = e.target.closest('[data-capx]');
+    if (lg) {
+      const c = captured.find((k) => k.id === lg.dataset.cap);
+      if (c) openEntry(null, c.type, null, { amount: c.amount, note: c.note, capId: c.id });
+    } else if (x) {
+      dropCaptured(x.dataset.capx);
+    }
+  });
+
+  async function handlePendingAction() {
+    if (!GN) return;
+    try {
+      const a = await GN.getPendingAction();
+      if (a && a.action === 'add') {
+        go('home');
+        openEntry(null, a.type || 'expense', null, { amount: a.amount, note: a.note, capId: a.capId });
+      }
+    } catch (_) { /* ignore */ }
+  }
+
+  let pwStatus = null;
+  async function renderPayHelper() {
+    const card = $('#payHelper');
+    if (!GN) { card.hidden = true; return; }
+    card.hidden = false;
+    try { pwStatus = await GN.getStatus(); } catch (_) { card.hidden = true; return; }
+    const row = (title, sub, on, id) => `<div><span>${title}</span><small>${sub}</small></div>${on ? '<span class="ok">✓ On</span>' : `<button class="go" id="${id}">Turn on</button>`}`;
+    $('#permAcc').innerHTML = row('1. Payment app detection', 'Accessibility → Installed apps → Gullak payment reminders', pwStatus.accessibility, 'goAcc');
+    $('#permNotif').innerHTML = row('2. Payment auto-detect', 'Notification access → Gullak', pwStatus.notificationAccess, 'goNotif');
+    $('#restrictedHint').hidden = pwStatus.sdk < 33 || (pwStatus.accessibility && pwStatus.notificationAccess);
+    $('#pwOpen').checked = pwStatus.notifyOpen;
+    $('#pwClose').checked = pwStatus.notifyClose;
+    $('#pwCapture').checked = pwStatus.capture;
+    const apps = pwStatus.apps.slice().sort((a, b) => b.installed - a.installed);
+    $('#pwApps').innerHTML = apps.map((a) => `<label class="${a.watched ? 'on' : ''}"><input type="checkbox" data-pkg="${esc(a.id)}" ${a.watched ? 'checked' : ''}/><span class="${a.installed ? '' : 'ni'}">${esc(a.name)}</span></label>`).join('');
+  }
+  if (GN) {
+    $('#payHelper').addEventListener('click', (e) => {
+      if (e.target.id === 'goAcc') GN.openAccessibilitySettings();
+      if (e.target.id === 'goNotif') GN.openNotificationAccessSettings();
+      if (e.target.id === 'openAppInfo') GN.openAppDetails();
+    });
+    ['#pwOpen', '#pwClose', '#pwCapture'].forEach((s) => $(s).addEventListener('change', async () => {
+      await GN.setConfig({ notifyOpen: $('#pwOpen').checked, notifyClose: $('#pwClose').checked, capture: $('#pwCapture').checked });
+      if (Notif) await notifAllowed(true);
+      toast('Saved');
+    }));
+    $('#pwApps').addEventListener('change', async () => {
+      const packages = $$('#pwApps input').filter((i) => i.checked).map((i) => i.dataset.pkg);
+      await GN.setConfig({ packages });
+      $$('#pwApps label').forEach((l) => l.classList.toggle('on', l.querySelector('input').checked));
+    });
+  }
+
   // ---------- Notifications ----------
   const ID_DAILY = 1, ID_MONTHEND_BASE = 100, ID_ALERT_BASE = 1000;
 
@@ -680,6 +795,7 @@ Keep a meaningful amount in "save" if that id exists (aim for 20% of income if r
       } catch (_) { /* not supported */ }
     }
     $('#notifStatus').textContent = status;
+    renderPayHelper();
   }
   const onSetting = async () => {
     S.settings.daily = $('#setDaily').checked;
@@ -771,6 +887,18 @@ Keep a meaningful amount in "save" if that id exists (aim for 20% of income if r
       aiKey = (await kv.get(AI_KEY)) || '';
     } catch (e) { console.warn('load failed', e); }
     render();
+    pushSummary();
+    if (GN) {
+      await refreshCaptured();
+      await handlePendingAction();
+      // Notification tapped while Gullak was in the background, or back from Android settings
+      if (P.App) P.App.addListener('resume', async () => {
+        await refreshCaptured();
+        await handlePendingAction();
+        if (curView === 'settings') renderSettings();
+        pushSummary();
+      });
+    }
     if (Notif) {
       // First launch: ask for permission, then (re)schedule reminders every time the app opens.
       if (!S.askedNotif) { S.askedNotif = true; save(); await notifAllowed(true); }

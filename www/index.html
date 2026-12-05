@@ -58,6 +58,7 @@
       </div>
 
       <div class="panel">
+        <div id="detected"></div>
         <h3>Categories</h3>
         <div class="tiles" id="catTiles"></div>
 
@@ -148,6 +149,18 @@
         <button class="btn ghost full" id="testNotif">Send a test notification</button>
         <div class="hint" id="notifStatus"></div>
       </div>
+      <div class="glass" id="payHelper" hidden>
+        <div class="card-title">Payment app helper</div>
+        <p class="hint">Get a budget check when you open GPay, PhonePe, Paytm and others, a "log it" reminder when you close them, and amounts filled in automatically from payment notifications and bank SMS. Everything stays on this phone.</p>
+        <div class="perm" id="permAcc"></div>
+        <div class="perm" id="permNotif"></div>
+        <p class="hint" id="restrictedHint" hidden>Android says <b>"Restricted setting"</b>? Open <b>App info</b>, tap <b>⋮</b> at the top right, choose <b>Allow restricted settings</b>, then try again. <button class="link" id="openAppInfo">Open App info</button></p>
+        <label class="setting"><span>Budget check when a payment app opens</span><input type="checkbox" id="pwOpen" /></label>
+        <label class="setting"><span>"Log it" reminder when it closes</span><input type="checkbox" id="pwClose" /></label>
+        <label class="setting"><span>Auto-detect amounts from payment notifications &amp; bank SMS</span><input type="checkbox" id="pwCapture" /></label>
+        <div class="card-title sm">Watch these apps</div>
+        <div class="app-list" id="pwApps"></div>
+      </div>
       <div class="glass">
         <div class="card-title">Gullak AI</div>
         <div class="hint" id="aiStatus"></div>
@@ -165,7 +178,7 @@
       </div>
       <div class="glass">
         <button class="btn danger full" id="resetAll">Erase all data</button>
-        <p class="hint center">Gullak v1.2 · offline, on your phone</p>
+        <p class="hint center">Gullak v1.3 · offline, on your phone</p>
       </div>
     </section>
   </main>

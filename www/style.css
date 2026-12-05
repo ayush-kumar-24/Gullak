@@ -381,3 +381,27 @@ body.ai-mode { padding-bottom: calc(env(safe-area-inset-bottom) + 170px); }
 .ai-input input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 0 10px; font-size: 15px; }
 .ai-input button { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: var(--mint-ink); background: var(--mint); flex: none; }
 .tabbar button { width: 48px; height: 48px; }
+
+/* ---------- Payment helper ---------- */
+.detected { margin-bottom: 18px; }
+.det-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--stroke); }
+.det-item:last-child { border-bottom: 0; }
+.det-item .mid { flex: 1; min-width: 0; }
+.det-item .t { font-weight: 600; }
+.det-item .t.in { color: var(--in); }
+.det-item .s { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.det-item .log { padding: 8px 14px; border-radius: 12px; background: var(--mint); color: var(--mint-ink); font-weight: 600; font-size: 13px; }
+.det-item .x { width: 34px; height: 34px; border-radius: 10px; color: var(--muted); border: 1px solid var(--stroke); }
+.detected .glass { border-color: rgba(62,240,193,0.35); background: linear-gradient(120deg, rgba(62,240,193,0.10), rgba(255,255,255,0.03)); padding: 4px 14px; }
+.perm { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--stroke); font-size: 14px; }
+.perm small { display: block; color: var(--muted); font-size: 12px; }
+.perm .ok { color: var(--mint); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.perm .go { padding: 8px 14px; border-radius: 12px; background: var(--mint); color: var(--mint-ink); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.card-title.sm { font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+.app-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.app-list label { display: flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 12px; border: 1px solid var(--stroke); background: var(--glass); font-size: 13px; }
+.app-list label.on { border-color: rgba(62,240,193,0.5); }
+.app-list input { accent-color: var(--mint); margin: 0; }
+.app-list .ni { opacity: .45; }
+
+small.muted { color: var(--muted); font-weight: 400; font-size: 13px; }

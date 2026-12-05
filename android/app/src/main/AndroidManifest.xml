@@ -33,6 +33,31 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- Detects when a payment app opens/closes (window changes only, no screen content) -->
+        <service
+            android:name=".PaymentWatchService"
+            android:label="@string/watch_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/payment_watch_config" />
+        </service>
+
+        <!-- Reads payment-app and bank-SMS notifications to pre-fill entries -->
+        <service
+            android:name=".PaymentNotificationListener"
+            android:label="@string/capture_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 
     <!-- Permissions -->
@@ -40,4 +65,23 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Reminders must fire on time; app is sideloaded, so USE_EXACT_ALARM is fine -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
+    <!-- Lets Gullak check which payment apps are installed -->
+    <queries>
+        <package android:name="com.google.android.apps.nbu.paisa.user" />
+        <package android:name="com.phonepe.app" />
+        <package android:name="net.one97.paytm" />
+        <package android:name="in.org.npci.upiapp" />
+        <package android:name="com.dreamplug.androidapp" />
+        <package android:name="money.super.payments" />
+        <package android:name="com.naviapp" />
+        <package android:name="com.mobikwik_new" />
+        <package android:name="com.freecharge.android" />
+        <package android:name="in.amazon.mShop.android.shopping" />
+        <package android:name="com.sbi.lotusintouch" />
+        <package android:name="com.csam.icici.bank.imobile" />
+        <package android:name="com.snapwork.hdfc" />
+        <package android:name="com.msf.kbank.mobile" />
+        <package android:name="com.axis.mobile" />
+    </queries>
 </manifest>
