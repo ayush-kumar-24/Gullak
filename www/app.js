@@ -101,30 +101,52 @@
     const st = monthStats(curMonth);
     const pl = plan(curMonth);
     const totalBudget = Object.values(pl.budgets).reduce((a, b) => a + (b || 0), 0);
+    const bal = st.income - st.spent;
 
     $('#heroIncome').textContent = money(st.income);
     $('#heroSpent').textContent = money(st.spent);
-    $('#heroBalance').textContent = money(st.income - st.spent);
+    const hb = $('#heroBalance');
+    hb.innerHTML = `${esc(money(bal))}<span class="dec">.00</span>`;
+    hb.classList.toggle('neg', bal < 0);
 
-    const fill = $('#planFill');
-    const pct = totalBudget ? (st.spent / totalBudget) * 100 : 0;
-    fill.style.width = Math.min(pct, 100) + '%';
-    fill.className = 'fill' + (pct >= 100 ? ' over' : pct >= 80 ? ' warn' : '');
-    $('#planMeta').innerHTML = totalBudget
-      ? `<span>खर्च ${money(st.spent)}</span><span>बजट ${money(totalBudget)} · ${Math.round(pct)}%</span>`
-      : `<span>अभी कोई प्लान नहीं है, "प्लान" टैब में बजट सेट करें</span>`;
+    // Category tiles: top 8 expense categories (most spent first), tap = quick add
+    const tiles = S.categories.filter((c) => c.type === 'expense')
+      .map((c) => ({ c, spent: st.byCat[c.id] || 0 }))
+      .sort((a, b) => b.spent - a.spent).slice(0, 8);
+    $('#catTiles').innerHTML = tiles.map(({ c, spent }) => `
+      <button class="tile" data-quick="${c.id}"><span class="em">${esc(c.emoji)}</span>
+      <span class="nm">${esc(c.name)}</span><span class="am">${spent ? money(spent) : '—'}</span></button>`).join('');
 
-    // Daily safe-spend tip (only for the current month)
+    // "Deal" style plan card
     const todayYm = ymd(new Date()).slice(0, 7);
-    let tip = '';
-    if (totalBudget && curMonth === todayYm) {
+    const daysLeft = curMonth === todayYm ? daysInMonth(curMonth) - new Date().getDate() + 1 : 0;
+    if (!totalBudget) {
+      $('#planCard').innerHTML = `<div class="deal-empty">${esc(monthName(curMonth))} का अभी कोई प्लान नहीं है।<br>कमाई और बजट सेट करो, फिर यहाँ हिसाब दिखेगा।
+        <button class="btn-mint" data-goto="plan"><svg><use href="#i-target"/></svg>प्लान बनाओ</button></div>`;
+    } else {
       const left = totalBudget - st.spent;
-      const daysLeft = daysInMonth(curMonth) - new Date().getDate() + 1;
-      tip = left > 0
-        ? `💡 महीना खत्म होने में ${daysLeft} दिन बाकी, रोज़ लगभग <b>${money(left / daysLeft)}</b> तक खर्च कर सकते हो।`
-        : `⚠️ बजट से ${money(-left)} ज़्यादा खर्च हो चुका है। बाकी दिनों में हाथ थोड़ा टाइट रखो!`;
+      const pct = (st.spent / totalBudget) * 100;
+      // Split the spent part into 3 lime segments, like a progress meter; rest is hatched
+      const used = Math.min(pct, 100);
+      const segs = pct >= 100
+        ? `<div class="s over" style="flex:1"></div>`
+        : [1, 2, 3].map((k) => `<div class="s f${k}" style="width:${used / 3}%"></div>`).join('') + `<div class="rest"></div>`;
+      const sub = curMonth === todayYm ? `${daysLeft} दिन बाकी • ${monthName(curMonth)}` : monthName(curMonth);
+      const foot = curMonth === todayYm && left > 0
+        ? `रोज़ ~<b>${money(left / daysLeft)}</b> खर्च कर सकते हो`
+        : left < 0 ? `बजट से <b>${money(-left)}</b> ज़्यादा खर्च` : `खर्च / बजट`;
+      $('#planCard').innerHTML = `
+        <div class="deal-head"><div><h4>बजट vs खर्च</h4><small>${esc(sub)}</small></div>
+          <div class="deal-btns"><span class="round ${pct < 100 ? 'on' : ''}">${pct < 100 ? '✓' : '!'}</span>
+          <button class="round" data-goto="plan" aria-label="Edit plan"><svg><use href="#i-out"/></svg></button></div></div>
+        <div class="deal-cols">
+          <div><small>बजट</small><b>${money(totalBudget)}</b></div>
+          <div><small>खर्च</small><b>${money(st.spent)}</b></div>
+          <div><small>बचा</small><b class="${left < 0 ? 'neg' : ''}">${money(left)}</b></div>
+        </div>
+        <div class="seg-bar">${segs}</div>
+        <div class="deal-foot"><span>${foot}</span><span>${Math.round(pct)}%</span></div>`;
     }
-    $('#dailyTip').innerHTML = tip;
 
     // Category breakdown: every category with a budget or spending
     const ids = new Set([...Object.keys(pl.budgets).filter((k) => pl.budgets[k] > 0), ...Object.keys(st.byCat)]);
@@ -141,7 +163,7 @@
             <span class="amt"><b>${money(r.spent)}</b>${r.budget ? ' / ' + money(r.budget) : ' · बिना बजट'}</span></div>
             <div class="bar"><div class="fill${cls}" style="width:${Math.min(p, 100)}%"></div></div></div>`;
         }).join('')
-      : `<div class="empty"><span class="big">🐷</span>इस महीने अभी कुछ नहीं। + दबाकर पहली एंट्री डालो!</div>`;
+      : `<div class="empty"><span class="big">🐷</span>इस महीने अभी कुछ नहीं। "खर्च" दबाकर पहली एंट्री डालो!</div>`;
 
     const recent = [...st.list].sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts).slice(0, 5);
     $('#recentList').innerHTML = recent.length ? recent.map(entryRow).join('') : `<div class="empty">कोई एंट्री नहीं</div>`;
@@ -161,7 +183,7 @@
       const d = new Date(date + 'T00:00');
       const net = items.reduce((a, e) => a + (e.type === 'income' ? e.amount : -e.amount), 0);
       return `<div class="day-group"><div class="day-head"><span>${d.getDate()} ${MONTHS[d.getMonth()]} · ${d.toLocaleDateString('hi-IN', { weekday: 'short' })}</span><span>${net >= 0 ? '+' : '−'}${money(Math.abs(net))}</span></div>
-        <div class="card">${items.map(entryRow).join('')}</div></div>`;
+        <div class="glass">${items.map(entryRow).join('')}</div></div>`;
     }).join('');
   }
 
@@ -189,6 +211,8 @@
 
   function render() {
     $('#monthLabel').textContent = monthName(curMonth);
+    const h = new Date().getHours();
+    $('#greet').textContent = h < 12 ? 'सुप्रभात! ☀️' : h < 17 ? 'नमस्ते! 👋' : 'शुभ संध्या! 🌙';
     renderHome();
     renderHistory();
     if ($('#view-plan').classList.contains('active')) renderPlan();
@@ -198,7 +222,7 @@
   function go(view) {
     $$('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + view));
     $$('.tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
-    $('#fab').style.display = view === 'settings' ? 'none' : '';
+    $('#fab').classList.toggle('show', view === 'history');
     if (view === 'plan') renderPlan();
     if (view === 'settings') renderSettings();
     window.scrollTo(0, 0);
@@ -223,10 +247,10 @@
 
   // Entry sheet
   let draft = null;
-  function openEntry(entry) {
+  function openEntry(entry, type = 'expense', catId = null) {
     const todayYm = ymd(new Date()).slice(0, 7);
     draft = entry ? { ...entry } : {
-      id: null, type: 'expense', amount: '', catId: null, note: '',
+      id: null, type, amount: '', catId, note: '',
       date: curMonth === todayYm ? ymd(new Date()) : `${curMonth}-01`,
     };
     $('#entryAmount').value = draft.amount || '';
@@ -251,6 +275,9 @@
     $$('#catChips .chip').forEach((x) => x.classList.toggle('on', x === b));
   });
   $('#fab').addEventListener('click', () => openEntry(null));
+  $('#addExpense').addEventListener('click', () => openEntry(null, 'expense'));
+  $('#addIncome').addEventListener('click', () => openEntry(null, 'income'));
+  $('#catTiles').addEventListener('click', (e) => { const t = e.target.closest('[data-quick]'); if (t) openEntry(null, 'expense', t.dataset.quick); });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-edit]'); if (!b) return;
     const en = S.entries.find((x) => x.id === b.dataset.edit);

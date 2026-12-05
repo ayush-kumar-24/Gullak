@@ -3,52 +3,76 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-  <meta name="theme-color" content="#C2552E" />
+  <meta name="theme-color" content="#07130F" />
   <title>Gullak</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-target" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></g></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></g></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="i-in" viewBox="0 0 24 24"><path d="M17 7 7 17M7 9v8h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-dots" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></g></symbol>
+      <symbol id="i-pig" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M4,13a8,6 0,1 0,16 0a8,6 0,1 0,-16 0z M10,9.4h4v1.1h-4z"/><path fill="currentColor" d="M19.2,11h2.3a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-.5.5h-2.3z M7.5,8.6l1.2,-3.6l3,2.6z M7,17.5h2.6v3.5h-2.6z M14.4,17.5h2.6v3.5h-2.6z M13.4,3.6a1.9,1.9 0,1 0,3.8 0a1.9,1.9 0,1 0,-3.8 0z"/></symbol>
+    </defs>
+  </svg>
+
   <header class="topbar">
-    <div class="brand"><span class="logo">🐷</span> Gullak</div>
-    <div class="month-switch">
-      <button id="prevMonth" aria-label="Previous month">‹</button>
-      <span id="monthLabel"></span>
-      <button id="nextMonth" aria-label="Next month">›</button>
+    <div class="hello">
+      <div class="logo-tile"><svg><use href="#i-pig"/></svg></div>
+      <div class="hello-text"><small id="greet">नमस्ते!</small><b>Gullak</b></div>
+    </div>
+    <div class="top-actions">
+      <div class="month-pill">
+        <button id="prevMonth" aria-label="Previous month">‹</button>
+        <span id="monthLabel"></span>
+        <button id="nextMonth" aria-label="Next month">›</button>
+      </div>
+      <button class="icon-btn" data-goto="settings" aria-label="Notifications"><svg><use href="#i-bell"/></svg></button>
     </div>
   </header>
 
   <main>
     <!-- HOME -->
     <section id="view-home" class="view active">
-      <div class="hero card">
-        <div class="hero-label">इस महीने बचा</div>
-        <div class="hero-amount" id="heroBalance">₹0</div>
-        <div class="hero-row">
-          <div><span class="dot in"></span>कमाई <b id="heroIncome">₹0</b></div>
-          <div><span class="dot out"></span>खर्च <b id="heroSpent">₹0</b></div>
+      <div class="balance">
+        <div class="lbl">इस महीने बचा</div>
+        <div class="big" id="heroBalance">₹0</div>
+        <div class="mini">
+          <span class="mini-pill"><i class="dot in"></i>कमाई <b id="heroIncome">₹0</b></span>
+          <span class="mini-pill"><i class="dot out"></i>खर्च <b id="heroSpent">₹0</b></span>
         </div>
       </div>
 
-      <div class="card" id="planCard">
-        <div class="card-title">प्लान बनाम खर्च</div>
-        <div class="bar big"><div class="fill" id="planFill"></div></div>
-        <div class="plan-meta" id="planMeta"></div>
-        <div class="tip" id="dailyTip"></div>
+      <div class="actions">
+        <button class="btn-glass" id="addIncome"><svg><use href="#i-in"/></svg>कमाई</button>
+        <button class="btn-mint" id="addExpense"><svg><use href="#i-out"/></svg>खर्च</button>
+        <button class="icon-btn lg" data-goto="history" aria-label="History"><svg><use href="#i-dots"/></svg></button>
       </div>
 
-      <div class="card">
-        <div class="card-title">कैटेगरी</div>
-        <div id="catBreakdown"></div>
-      </div>
+      <div class="panel">
+        <h3>कैटेगरी</h3>
+        <div class="tiles" id="catTiles"></div>
 
-      <div class="card">
-        <div class="card-title row-between">हाल की एंट्रीज़ <button class="link" data-goto="history">सब देखें</button></div>
-        <div id="recentList"></div>
+        <h3>महीने का प्लान</h3>
+        <div class="deal" id="planCard"></div>
+
+        <h3>बजट का हाल</h3>
+        <div class="glass" id="catBreakdown"></div>
+
+        <h3 class="row-between">हाल की एंट्रीज़ <button class="link" data-goto="history">सब देखें</button></h3>
+        <div class="glass list" id="recentList"></div>
       </div>
     </section>
 
     <!-- HISTORY -->
     <section id="view-history" class="view">
+      <h2 class="page-title">हिसाब</h2>
       <div class="seg" id="historyFilter">
         <button data-f="all" class="on">सब</button>
         <button data-f="expense">खर्च</button>
@@ -59,16 +83,17 @@
 
     <!-- PLAN -->
     <section id="view-plan" class="view">
-      <div class="card">
+      <h2 class="page-title">प्लान</h2>
+      <div class="glass">
         <div class="card-title">इस महीने की अनुमानित कमाई</div>
         <div class="money-input"><span>₹</span><input type="number" inputmode="decimal" id="planIncome" placeholder="0" /></div>
       </div>
-      <div class="card">
+      <div class="glass">
         <div class="card-title row-between">कैटेगरी बजट <button class="link" id="copyLastPlan">पिछले महीने से कॉपी</button></div>
         <div id="budgetList"></div>
         <div class="plan-total" id="planTotal"></div>
       </div>
-      <div class="card">
+      <div class="glass">
         <div class="card-title row-between">कैटेगरी <button class="link" id="addCategory">+ नई</button></div>
         <div id="categoryList"></div>
       </div>
@@ -76,7 +101,8 @@
 
     <!-- SETTINGS -->
     <section id="view-settings" class="view">
-      <div class="card">
+      <h2 class="page-title">सेटिंग</h2>
+      <div class="glass">
         <div class="card-title">नोटिफ़िकेशन</div>
         <label class="setting"><span>रोज़ याद दिलाओ: खर्च डालो</span><input type="checkbox" id="setDaily" /></label>
         <label class="setting"><span>समय</span><input type="time" id="setTime" /></label>
@@ -85,7 +111,7 @@
         <button class="btn ghost full" id="testNotif">टेस्ट नोटिफ़िकेशन भेजो</button>
         <div class="hint" id="notifStatus"></div>
       </div>
-      <div class="card">
+      <div class="glass">
         <div class="card-title">बैकअप</div>
         <p class="hint">डेटा सिर्फ़ आपके फ़ोन में रहता है। कभी-कभी बैकअप लेकर Drive/WhatsApp पर रख लें।</p>
         <button class="btn full" id="exportJson">बैकअप एक्सपोर्ट (JSON)</button>
@@ -93,9 +119,9 @@
         <button class="btn ghost full" id="importJson">बैकअप से रीस्टोर</button>
         <input type="file" id="importFile" accept="application/json,.json" hidden />
       </div>
-      <div class="card">
+      <div class="glass">
         <button class="btn danger full" id="resetAll">सारा डेटा मिटाओ</button>
-        <p class="hint center">Gullak v1.0 · डेटा ऑफ़लाइन, आपके फ़ोन में</p>
+        <p class="hint center">Gullak v1.1 · डेटा ऑफ़लाइन, आपके फ़ोन में</p>
       </div>
     </section>
   </main>
@@ -103,10 +129,10 @@
   <button class="fab" id="fab" aria-label="Add entry">+</button>
 
   <nav class="tabbar">
-    <button data-view="home" class="on"><span>🏠</span>होम</button>
-    <button data-view="history"><span>📜</span>हिसाब</button>
-    <button data-view="plan"><span>🎯</span>प्लान</button>
-    <button data-view="settings"><span>⚙️</span>सेटिंग</button>
+    <button data-view="home" class="on" aria-label="Home"><svg><use href="#i-home"/></svg></button>
+    <button data-view="history" aria-label="History"><svg><use href="#i-list"/></svg></button>
+    <button data-view="plan" aria-label="Plan"><svg><use href="#i-target"/></svg></button>
+    <button data-view="settings" aria-label="Settings"><svg><use href="#i-user"/></svg></button>
   </nav>
 
   <!-- ENTRY SHEET -->
