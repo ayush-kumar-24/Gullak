@@ -704,6 +704,81 @@ Keep a meaningful amount in "save" if that id exists (aim for 20% of income if r
     });
   }
 
+  // ---------- Custom notification sounds (one Android channel per kind) ----------
+  const BUILTIN_SOUNDS = [
+    ['raw:gullak_coin', '🪙 Coin drop'],
+    ['raw:gullak_chime', '🔔 Gullak chime'],
+    ['raw:gullak_kaching', '💰 Ka-ching'],
+    ['raw:gullak_pop', '🫧 Pop'],
+  ];
+  const SOUND_KIND_NAMES = {
+    reminders: 'Daily & month-end reminders',
+    alerts: 'Budget alerts (80% / 100%)',
+    budget: 'Payment app opened',
+    payment: 'Payment app closed / detected',
+  };
+  let sounds = null; // { kinds: [{kind, value, label, channelId}], canPickFile }
+  const channelFor = (kind) => {
+    const k = sounds && sounds.kinds.find((x) => x.kind === kind);
+    return k ? k.channelId : undefined;
+  };
+  async function loadSounds() {
+    if (!GN || !GN.getSounds) return;
+    try { sounds = await GN.getSounds(); } catch (_) { sounds = null; }
+  }
+  function renderSounds() {
+    const card = $('#soundCard');
+    if (!sounds) { card.hidden = true; return; }
+    card.hidden = false;
+    $('#soundList').innerHTML = sounds.kinds.map((k) => `
+      <div class="snd-row"><div class="mid"><div class="t">${esc(SOUND_KIND_NAMES[k.kind] || k.kind)}</div><div class="s">♪ ${esc(k.label)}</div></div>
+      <button class="play" data-play="${esc(k.value)}" aria-label="Play">▶</button>
+      <button class="change" data-kind="${esc(k.kind)}">Change</button></div>`).join('');
+  }
+  let soundKind = null;
+  function openSoundSheet(kind) {
+    soundKind = kind;
+    const cur = sounds.kinds.find((x) => x.kind === kind);
+    $('#soundSheetTitle').textContent = SOUND_KIND_NAMES[kind];
+    const opt = (value, name) => `<button class="snd-opt ${cur.value === value ? 'on' : ''}" data-set="${esc(value)}" data-label="${esc(name.replace(/^\S+\s/, ''))}">
+      <span class="tick">${cur.value === value ? '✓' : ''}</span><span class="nm">${esc(name)}</span>
+      ${value !== 'silent' ? `<span class="play" data-play="${esc(value)}">▶</span>` : ''}</button>`;
+    $('#soundOptions').innerHTML =
+      `<div class="snd-group">Gullak sounds</div>` + BUILTIN_SOUNDS.map(([v, n]) => opt(v, n)).join('') +
+      `<div class="snd-group">Other</div>` + opt('default', '📱 Phone default') + opt('silent', '🔕 Silent') +
+      `<button class="snd-opt" data-pick="system"><span class="tick"></span><span class="nm">🎵 Choose from phone sounds…</span></button>` +
+      (sounds.canPickFile ? `<button class="snd-opt" data-pick="file"><span class="tick"></span><span class="nm">📁 Use my own audio file (mp3, wav…)</span></button>` : '');
+    openSheet($('#soundSheet'));
+  }
+  async function applySound(res) {
+    if (!res || res.cancelled) return;
+    await loadSounds();
+    renderSounds();
+    closeSheet();
+    toast(`Sound set: ${res.label} ✓`);
+    if (res.kind === 'reminders') scheduleAll(); // reminders are pre-scheduled on the old channel
+  }
+  document.addEventListener('click', async (e) => {
+    const play = e.target.closest('[data-play]');
+    if (play && GN) {
+      e.stopPropagation();
+      GN.previewSound({ value: play.dataset.play }).catch((err) => toast(err.message || 'Cannot play'));
+      return;
+    }
+    const ch = e.target.closest('#soundList [data-kind]');
+    if (ch) return openSoundSheet(ch.dataset.kind);
+    const set = e.target.closest('#soundOptions [data-set]');
+    if (set) return applySound(await GN.setSound({ kind: soundKind, value: set.dataset.set, label: set.dataset.label }));
+    const pick = e.target.closest('#soundOptions [data-pick]');
+    if (pick) {
+      try {
+        applySound(pick.dataset.pick === 'system'
+          ? await GN.pickSystemSound({ kind: soundKind })
+          : await GN.pickFileSound({ kind: soundKind }));
+      } catch (err) { toast(err.message || 'Could not set sound'); }
+    }
+  });
+
   // ---------- Notifications ----------
   const ID_DAILY = 1, ID_MONTHEND_BASE = 100, ID_ALERT_BASE = 1000;
 
@@ -727,7 +802,7 @@ Keep a meaningful amount in "save" if that id exists (aim for 20% of income if r
         const [h, m] = S.settings.time.split(':').map(Number);
         list.push({
           id: ID_DAILY, title: "Today's money check 🐷", body: 'Spent anything today? Log it in Gullak, takes 5 seconds.',
-          schedule: { on: { hour: h, minute: m }, allowWhileIdle: true }, smallIcon: 'ic_stat_gullak',
+          schedule: { on: { hour: h, minute: m }, allowWhileIdle: true }, smallIcon: 'ic_stat_gullak', channelId: channelFor('reminders'),
         });
       }
       if (S.settings.monthEnd) {
@@ -741,7 +816,7 @@ Keep a meaningful amount in "save" if that id exists (aim for 20% of income if r
            [0, 'Last day of the month 🎯', `Review this month and lock in your plan for ${monthName(nextYm)}.`]]
             .forEach(([before, title, body], k) => {
               const at = new Date(last.getFullYear(), last.getMonth(), last.getDate() - before, 19, 0);
-              if (at > now) list.push({ id: ID_MONTHEND_BASE + i * 2 + k, title, body, schedule: { at, allowWhileIdle: true }, smallIcon: 'ic_stat_gullak' });
+              if (at > now) list.push({ id: ID_MONTHEND_BASE + i * 2 + k, title, body, schedule: { at, allowWhileIdle: true }, smallIcon: 'ic_stat_gullak', channelId: channelFor('reminders') });
             });
         }
       }
@@ -753,7 +828,7 @@ Keep a meaningful amount in "save" if that id exists (aim for 20% of income if r
 
   async function notifyNow(title, body) {
     if (!(await notifAllowed(false))) return false;
-    await Notif.schedule({ notifications: [{ id: ID_ALERT_BASE + Math.floor(Math.random() * 100000), title, body, smallIcon: 'ic_stat_gullak', schedule: { at: new Date(Date.now() + 800) } }] });
+    await Notif.schedule({ notifications: [{ id: ID_ALERT_BASE + Math.floor(Math.random() * 100000), title, body, smallIcon: 'ic_stat_gullak', channelId: channelFor('alerts'), schedule: { at: new Date(Date.now() + 800) } }] });
     return true;
   }
 
@@ -795,6 +870,7 @@ Keep a meaningful amount in "save" if that id exists (aim for 20% of income if r
       } catch (_) { /* not supported */ }
     }
     $('#notifStatus').textContent = status;
+    renderSounds();
     renderPayHelper();
   }
   const onSetting = async () => {
@@ -888,6 +964,7 @@ Keep a meaningful amount in "save" if that id exists (aim for 20% of income if r
     } catch (e) { console.warn('load failed', e); }
     render();
     pushSummary();
+    await loadSounds();
     if (GN) {
       await refreshCaptured();
       await handlePendingAction();

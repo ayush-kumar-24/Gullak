@@ -1,12 +1,21 @@
 package in.gullak.app;
 
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
 import android.net.Uri;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.provider.OpenableColumns;
 import android.os.Build;
 import android.provider.Settings;
 
+import androidx.activity.result.ActivityResult;
 import androidx.core.app.NotificationManagerCompat;
 
 import com.getcapacitor.JSArray;
@@ -14,10 +23,13 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import org.json.JSONArray;
 
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -122,6 +134,166 @@ public class GullakNativePlugin extends Plugin {
     public void openAppDetails(PluginCall call) {
         startSettings(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName())));
         call.resolve();
+    }
+
+    // ---------------- Custom notification sounds ----------------
+
+    private Ringtone previewing;
+
+    @PluginMethod
+    public void getSounds(PluginCall call) {
+        Context c = getContext();
+        GullakSounds.ensureAll(c);
+        JSArray kinds = new JSArray();
+        for (String k : GullakSounds.KINDS) {
+            JSObject o = new JSObject();
+            o.put("kind", k);
+            o.put("value", GullakSounds.value(c, k));
+            o.put("label", GullakSounds.label(c, k));
+            o.put("channelId", GullakSounds.channelId(c, k));
+            kinds.put(o);
+        }
+        JSObject r = new JSObject();
+        r.put("kinds", kinds);
+        r.put("canPickFile", Build.VERSION.SDK_INT >= 29);
+        call.resolve(r);
+    }
+
+    /** value: "default" | "silent" | "raw:gullak_coin" … */
+    @PluginMethod
+    public void setSound(PluginCall call) {
+        String kind = call.getString("kind");
+        String value = call.getString("value", "default");
+        String label = call.getString("label", value);
+        if (kind == null) { call.reject("kind missing"); return; }
+        resolveSet(call, kind, value, label);
+    }
+
+    @PluginMethod
+    public void pickSystemSound(PluginCall call) {
+        String kind = call.getString("kind");
+        if (kind == null) { call.reject("kind missing"); return; }
+        Intent i = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
+        i.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION | RingtoneManager.TYPE_RINGTONE | RingtoneManager.TYPE_ALARM);
+        i.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Sound for " + GullakSounds.title(kind));
+        i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+        i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true);
+        Uri cur = GullakSounds.toUri(getContext(), GullakSounds.value(getContext(), kind));
+        if (cur != null && !cur.toString().startsWith("android.resource")) i.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, cur);
+        startActivityForResult(call, i, "onSystemSoundPicked");
+    }
+
+    @ActivityCallback
+    private void onSystemSoundPicked(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null) {
+            call.resolve(new JSObject().put("cancelled", true));
+            return;
+        }
+        Uri uri = result.getData().getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+        String kind = call.getString("kind");
+        if (uri == null) {
+            resolveSet(call, kind, "silent", "Silent");
+        } else if (RingtoneManager.isDefault(uri)) {
+            resolveSet(call, kind, "default", "Phone default");
+        } else {
+            String title = "Phone sound";
+            try {
+                Ringtone r = RingtoneManager.getRingtone(getContext(), uri);
+                if (r != null) title = r.getTitle(getContext());
+            } catch (Exception ignored) { }
+            resolveSet(call, kind, uri.toString(), title);
+        }
+    }
+
+    @PluginMethod
+    public void pickFileSound(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 29) { call.reject("Custom files need Android 10 or newer. Use 'Phone sounds' instead."); return; }
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("audio/*");
+        startActivityForResult(call, i, "onFileSoundPicked");
+    }
+
+    @ActivityCallback
+    private void onFileSoundPicked(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+            call.resolve(new JSObject().put("cancelled", true));
+            return;
+        }
+        Uri src = result.getData().getData();
+        String kind = call.getString("kind");
+        Context c = getContext();
+        new Thread(() -> {
+            try {
+                String[] copied = copyToNotificationSounds(c, src);
+                getActivity().runOnUiThread(() -> resolveSet(call, kind, copied[0], copied[1]));
+            } catch (Exception e) {
+                call.reject("Could not use that file: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    /** Copies the chosen audio into Notifications/Gullak via MediaStore so Android can play it as a notification sound. */
+    private static String[] copyToNotificationSounds(Context c, Uri src) throws Exception {
+        ContentResolver cr = c.getContentResolver();
+        String name = "Custom sound";
+        try (Cursor cur = cr.query(src, new String[] {OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null)) {
+            if (cur != null && cur.moveToFirst()) {
+                String n = cur.getString(0);
+                if (n != null) name = n;
+                if (!cur.isNull(1) && cur.getLong(1) > 8L * 1024 * 1024) throw new Exception("file is bigger than 8 MB");
+            }
+        }
+        String mime = cr.getType(src);
+        if (mime == null) mime = "audio/mpeg";
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.Audio.Media.DISPLAY_NAME, "Gullak - " + name);
+        v.put(MediaStore.Audio.Media.MIME_TYPE, mime);
+        v.put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_NOTIFICATIONS + "/Gullak");
+        v.put(MediaStore.Audio.Media.IS_NOTIFICATION, 1);
+        v.put(MediaStore.Audio.Media.IS_PENDING, 1);
+        Uri dst = cr.insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
+        if (dst == null) throw new Exception("could not create the sound file");
+        try (InputStream in = cr.openInputStream(src); OutputStream out = cr.openOutputStream(dst)) {
+            if (in == null || out == null) throw new Exception("could not read the file");
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        }
+        v.clear();
+        v.put(MediaStore.Audio.Media.IS_PENDING, 0);
+        cr.update(dst, v, null, null);
+        String label = name.replaceAll("\\.[A-Za-z0-9]{2,4}$", "");
+        return new String[] {dst.toString(), label};
+    }
+
+    @PluginMethod
+    public void previewSound(PluginCall call) {
+        Context c = getContext();
+        String value = call.getString("value", "default");
+        try {
+            if (previewing != null) previewing.stop();
+            Uri uri = "default".equals(value) ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) : GullakSounds.toUri(c, value);
+            if (uri != null) {
+                previewing = RingtoneManager.getRingtone(c, uri);
+                if (previewing != null) previewing.play();
+            }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Can't play this sound: " + e.getMessage());
+        }
+    }
+
+    private void resolveSet(PluginCall call, String kind, String value, String label) {
+        String id = GullakSounds.set(getContext(), kind, value, label);
+        JSObject r = new JSObject();
+        r.put("kind", kind);
+        r.put("value", value);
+        r.put("label", label);
+        r.put("channelId", id);
+        call.resolve(r);
     }
 
     private void startSettings(Intent i) {

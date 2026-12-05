@@ -1,8 +1,6 @@
 package in.gullak.app;
 
 import android.Manifest;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -27,8 +25,9 @@ final class GullakCore {
     private GullakCore() {}
 
     static final String PREFS = "gullak_native";
-    static final String CH_OPEN = "gullak_open";
-    static final String CH_PAY = "gullak_pay";
+    // Notification kinds (each has its own channel + sound, see GullakSounds)
+    static final String CH_OPEN = "budget";
+    static final String CH_PAY = "payment";
     static final int ID_OPEN = 7001;
     static final int ID_CLOSE = 7002;
     static final int ID_CAPTURE_BASE = 7100;
@@ -108,21 +107,6 @@ final class GullakCore {
         return f.format(v);
     }
 
-    static void ensureChannels(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
-        NotificationManager nm = c.getSystemService(NotificationManager.class);
-        if (nm.getNotificationChannel(CH_OPEN) == null) {
-            NotificationChannel ch = new NotificationChannel(CH_OPEN, "Budget check (payment app opened)", NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setDescription("Shows your remaining budget when you open a payment app");
-            nm.createNotificationChannel(ch);
-        }
-        if (nm.getNotificationChannel(CH_PAY) == null) {
-            NotificationChannel ch = new NotificationChannel(CH_PAY, "Log your payment", NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("Reminders after closing a payment app and detected payments");
-            nm.createNotificationChannel(ch);
-        }
-    }
-
     static boolean canNotify(Context c) {
         if (Build.VERSION.SDK_INT >= 33
             && ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -139,9 +123,9 @@ final class GullakCore {
         return PendingIntent.getActivity(c, requestCode, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    static void post(Context c, String channel, int id, String title, String text, PendingIntent pi, long timeoutMs) {
+    static void post(Context c, String kind, int id, String title, String text, PendingIntent pi, long timeoutMs) {
         if (!canNotify(c)) return;
-        ensureChannels(c);
+        String channel = GullakSounds.ensure(c, kind);
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, channel)
             .setSmallIcon(R.drawable.ic_stat_gullak)
             .setColor(0xFF22C99B)
@@ -151,7 +135,7 @@ final class GullakCore {
             .setContentIntent(pi)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setPriority(CH_PAY.equals(channel) ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_DEFAULT);
+            .setPriority(CH_PAY.equals(kind) ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_DEFAULT);
         if (timeoutMs > 0) b.setTimeoutAfter(timeoutMs);
         try {
             NotificationManagerCompat.from(c).notify(id, b.build());

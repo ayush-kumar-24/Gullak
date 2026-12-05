@@ -405,3 +405,18 @@ body.ai-mode { padding-bottom: calc(env(safe-area-inset-bottom) + 170px); }
 .app-list .ni { opacity: .45; }
 
 small.muted { color: var(--muted); font-weight: 400; font-size: 13px; }
+
+/* ---------- Sounds ---------- */
+.snd-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--stroke); }
+.snd-row:last-child { border-bottom: 0; }
+.snd-row .mid { flex: 1; min-width: 0; }
+.snd-row .t { font-size: 14px; }
+.snd-row .s { font-size: 12.5px; color: var(--mint); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.play { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--stroke-2); display: grid; place-items: center; font-size: 12px; flex: none; color: var(--mint); }
+.change { padding: 8px 12px; border-radius: 12px; background: var(--glass-2); border: 1px solid var(--stroke); font-size: 13px; flex: none; }
+.snd-opt { display: flex; align-items: center; gap: 10px; padding: 12px 4px; border-bottom: 1px solid var(--stroke); width: 100%; text-align: left; font-size: 15px; }
+.snd-opt:last-child { border-bottom: 0; }
+.snd-opt .nm { flex: 1; }
+.snd-opt.on .nm { color: var(--mint); font-weight: 600; }
+.snd-opt .tick { color: var(--mint); width: 18px; }
+.snd-group { font-size: 12px; color: var(--muted); margin: 14px 4px 2px; text-transform: uppercase; letter-spacing: .5px; }

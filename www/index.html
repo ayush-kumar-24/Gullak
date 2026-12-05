@@ -149,6 +149,11 @@
         <button class="btn ghost full" id="testNotif">Send a test notification</button>
         <div class="hint" id="notifStatus"></div>
       </div>
+      <div class="glass" id="soundCard" hidden>
+        <div class="card-title">Sounds</div>
+        <p class="hint">Pick a different sound for each kind of notification: Gullak's own sounds, any phone sound, or your own audio file.</p>
+        <div id="soundList"></div>
+      </div>
       <div class="glass" id="payHelper" hidden>
         <div class="card-title">Payment app helper</div>
         <p class="hint">Get a budget check when you open GPay, PhonePe, Paytm and others, a "log it" reminder when you close them, and amounts filled in automatically from payment notifications and bank SMS. Everything stays on this phone.</p>
@@ -178,7 +183,7 @@
       </div>
       <div class="glass">
         <button class="btn danger full" id="resetAll">Erase all data</button>
-        <p class="hint center">Gullak v1.3 · offline, on your phone</p>
+        <p class="hint center">Gullak v1.4 · offline, on your phone</p>
       </div>
     </section>
   </main>
@@ -232,6 +237,14 @@
       <button class="btn danger ghost" id="deleteCat" hidden>Delete</button>
       <button class="btn full" id="saveCat">Save</button>
     </div>
+  </div>
+
+
+  <!-- SOUND PICKER SHEET -->
+  <div class="sheet" id="soundSheet" role="dialog" aria-modal="true">
+    <div class="grab"></div>
+    <div class="card-title" id="soundSheetTitle">Sound</div>
+    <div id="soundOptions"></div>
   </div>
 
   <div class="toast" id="toast"></div>
